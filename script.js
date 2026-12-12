@@ -13,10 +13,15 @@
   var links = document.querySelector(".nav-links");
   if (toggle && links) {
     toggle.addEventListener("click", function () {
-      links.classList.toggle("open");
+      var open = links.classList.toggle("open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
     });
     links.addEventListener("click", function (e) {
-      if (e.target.tagName === "A") links.classList.remove("open");
+      if (e.target.tagName === "A") {
+        links.classList.remove("open");
+        toggle.setAttribute("aria-expanded", "false");
+      }
     });
   }
   var page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
@@ -100,9 +105,12 @@
     if (nav) nav.classList.toggle("scrolled", window.scrollY > 24);
     if (reduced) return;
     var vh = window.innerHeight;
+    /* gentler motion on phones so floating cards/tilts never overlap content */
+    var mobile = window.innerWidth <= 720;
+    var motionScale = mobile ? 0.3 : 1;
 
     parallaxEls.forEach(function (el) {
-      var speed = parseFloat(el.getAttribute("data-parallax")) || 0.1;
+      var speed = (parseFloat(el.getAttribute("data-parallax")) || 0.1) * motionScale;
       var r = el.parentElement.getBoundingClientRect();
       var offset = (r.top + r.height / 2 - vh / 2) * -speed;
       el.style.transform = "translate3d(0," + offset.toFixed(1) + "px,0)";
@@ -111,8 +119,8 @@
     tiltEls.forEach(function (el) {
       var p = progressThrough(el);
       /* tilt in as it enters, settle flat near centre, ease away as it leaves */
-      var rx = (0.5 - p) * 14;
-      var ry = parseFloat(el.getAttribute("data-tilt-scroll")) || 0;
+      var rx = (0.5 - p) * 14 * motionScale;
+      var ry = (parseFloat(el.getAttribute("data-tilt-scroll")) || 0) * motionScale;
       var ryNow = ry * (1 - Math.abs(0.5 - p) * 2) * 0.6 + ry * 0.4;
       el.style.transform =
         "perspective(1100px) rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ryNow.toFixed(2) + "deg)";
@@ -120,11 +128,12 @@
 
     if (expandEl) {
       var ep = progressThrough(expandEl);
-      /* expand from inset card to full-bleed through the middle of its travel */
+      /* expand from inset card to full-bleed through the middle of its travel;
+         much smaller insets on phones so the panel content keeps its width */
       var t = Math.min(Math.max((ep - 0.12) / 0.45, 0), 1);
       var eased = 1 - Math.pow(1 - t, 3);
-      var insetY = 6 * (1 - eased);
-      var insetX = 9 * (1 - eased);
+      var insetY = (mobile ? 2.5 : 6) * (1 - eased);
+      var insetX = (mobile ? 2 : 9) * (1 - eased);
       var radius = 32 * (1 - eased) + 8 * eased;
       expandEl.style.clipPath =
         "inset(" + insetY.toFixed(2) + "% " + insetX.toFixed(2) + "% " +
